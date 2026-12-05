@@ -31,32 +31,31 @@ export function CookieConsentProvider({ children }: { children: React.ReactNode 
 
   useEffect(() => {
     // Read cookie consent from document.cookie
-    const match = document.cookie.match(/(?:^|; )forke_cookie_consent=([^;]*)/)
-    if (match) {
-      setConsent(match[1] as ConsentState)
-    }
+    const match = document.cookie.match(/(?:^|; )forke_analytics_consent=([^;]*)/)
+      ?? document.cookie.match(/(?:^|; )forke_cookie_consent=([^;]*)/)
+    if (match?.[1] === 'accepted' || match?.[1] === 'declined') setConsent(match[1])
   }, [])
 
-  const acceptConsent = () => {
-    // Set cookie for 1 year
-    const expiry = new Date()
-    expiry.setFullYear(expiry.getFullYear() + 1)
-    document.cookie = `forke_cookie_consent=accepted; expires=${expiry.toUTCString()}; path=/; SameSite=Lax`
-    setConsent('accepted')
+  const setPreference = (choice: Exclude<ConsentState, null>) => {
+    const shared = location.hostname === 'forke.space' || location.hostname.endsWith('.forke.space')
+    const domain = shared ? '; Domain=forke.space; Secure' : ''
+    const base = '; Path=/; SameSite=Lax'
+    const expired = base + '; Max-Age=0'
+
+    // Remove older host-only preferences before writing the shared choice.
+    if (shared) document.cookie = 'forke_cookie_consent=' + expired
+    document.cookie = `forke_analytics_consent=${choice}${base}; Max-Age=31536000${domain}`
+    if (choice === 'declined') {
+      for (const name of ['forke_attribution', 'forke_session', 'forke_device_id']) {
+        document.cookie = name + '=' + expired
+        if (shared) document.cookie = name + '=' + expired + domain
+      }
+    }
+    setConsent(choice)
   }
 
-  const declineConsent = () => {
-    // Set cookie for 1 year
-    const expiry = new Date()
-    expiry.setFullYear(expiry.getFullYear() + 1)
-    document.cookie = `forke_cookie_consent=declined; expires=${expiry.toUTCString()}; path=/; SameSite=Lax`
-    
-    // Explicitly delete tracking/attribution cookies
-    document.cookie = 'forke_attribution=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT; SameSite=Lax'
-    document.cookie = 'forke_session=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT; SameSite=Lax'
-    
-    setConsent('declined')
-  }
+  const acceptConsent = () => setPreference('accepted')
+  const declineConsent = () => setPreference('declined')
 
   return (
     <ConsentContext.Provider value={{ consent, acceptConsent, declineConsent }}>
