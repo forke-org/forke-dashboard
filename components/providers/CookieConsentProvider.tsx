@@ -10,7 +10,7 @@
  * commercial license from Forke Inc. is strictly prohibited.
  */
 
-import React, { createContext, useContext, useEffect, useState } from 'react'
+import React, { createContext, useContext, useEffect, useRef, useState } from 'react'
 
 export type ConsentState = 'accepted' | 'declined' | null
 
@@ -29,11 +29,29 @@ const ConsentContext = createContext<ConsentContextType>({
 export function CookieConsentProvider({ children }: { children: React.ReactNode }) {
   const [consent, setConsent] = useState<ConsentState>(null)
 
+  const currentConsent = useRef<ConsentState>(null)
   useEffect(() => {
-    // Read cookie consent from document.cookie
-    const match = document.cookie.match(/(?:^|; )forke_analytics_consent=([^;]*)/)
-      ?? document.cookie.match(/(?:^|; )forke_cookie_consent=([^;]*)/)
-    if (match?.[1] === 'accepted' || match?.[1] === 'declined') setConsent(match[1])
+    const sync = () => {
+      const shared = location.hostname === 'forke.space' || location.hostname.endsWith('.forke.space')
+      const saved = document.cookie.match(/(?:^|; )forke_analytics_consent=([^;]*)/)
+      const legacy = document.cookie.match(/(?:^|; )forke_cookie_consent=([^;]*)/)
+      const value = (saved ?? legacy)?.[1]
+      const next = value === 'accepted' || value === 'declined' ? value : null
+      if (!saved && next && shared) {
+        document.cookie = `forke_analytics_consent=${next}; Path=/; SameSite=Lax; Domain=forke.space; Secure; Max-Age=31536000`
+      }
+      const withdrawn = currentConsent.current === 'accepted' && next !== 'accepted'
+      currentConsent.current = next
+      setConsent(next)
+      if (withdrawn) window.location.reload()
+    }
+    sync()
+    window.addEventListener('focus', sync)
+    window.addEventListener('pageshow', sync)
+    return () => {
+      window.removeEventListener('focus', sync)
+      window.removeEventListener('pageshow', sync)
+    }
   }, [])
 
   const setPreference = (choice: Exclude<ConsentState, null>) => {
@@ -51,6 +69,7 @@ export function CookieConsentProvider({ children }: { children: React.ReactNode 
         if (shared) document.cookie = name + '=' + expired + domain
       }
     }
+    currentConsent.current = choice
     setConsent(choice)
   }
 

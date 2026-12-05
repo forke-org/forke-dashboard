@@ -10,7 +10,7 @@
  * commercial license from Forke Inc. is strictly prohibited.
  */
 
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useId, useState } from 'react'
 import Link from 'next/link'
 import { useCookieConsent } from '../providers/CookieConsentProvider'
 import { Button } from './Button'
@@ -20,6 +20,8 @@ export function CookieConsentBanner() {
   const { consent, acceptConsent, declineConsent } = useCookieConsent()
   const [mounted, setMounted] = useState(false)
   const [visible, setVisible] = useState(false)
+  const [editing, setEditing] = useState(false)
+  const titleId = useId()
 
   useEffect(() => {
     setMounted(true)
@@ -30,12 +32,20 @@ export function CookieConsentBanner() {
     }
   }, [consent])
 
-  if (!mounted || consent !== null) {
-    return null
+  if (!mounted) return null
+  if (consent !== null && !editing) {
+    return (
+      <button type="button" onClick={() => { setEditing(true); setVisible(true) }}
+        className="fixed bottom-4 right-4 z-50 h-9 rounded-md border border-white/15 bg-[#22201f] px-3 text-xs text-white/85 hover:text-white">
+        Cookie settings
+      </button>
+    )
   }
 
   return (
-    <div
+    <section
+      aria-labelledby={titleId}
+      onKeyDown={(event) => { if (event.key === 'Escape' && editing) setEditing(false) }}
       className={`fixed bottom-6 right-6 left-6 md:left-auto md:max-w-md z-50 transition-all duration-500 transform ${
         visible ? 'translate-y-0 opacity-100' : 'translate-y-12 opacity-0'
       }`}
@@ -51,15 +61,15 @@ export function CookieConsentBanner() {
           </div>
 
           <div className="flex-1 space-y-2">
-            <h3 className="text-sm font-semibold tracking-[-0.01em] text-white flex items-center gap-1.5">
-              We respect your privacy
+            <h3 id={titleId} className="text-sm font-semibold tracking-[-0.01em] text-white flex items-center gap-1.5">
+              Cookie preferences
             </h3>
             <p className="text-xs text-white/65 leading-relaxed">
-              We use analytics and marketing cookies to optimize your platform experience, track visitor referrals, and measure performance.
+              Essential cookies keep Forke working. Optional analytics helps us understand how people use Forke. Your choice applies across Forke.
             </p>
             <p className="text-[10px] text-white/60 leading-normal">
-              By clicking <span className="text-white/70 font-semibold">Accept All</span>, you consent to our use of these technologies. You can read details in our{' '}
-              <Link href="/privacy" className="text-accent hover:underline focus:outline-hidden font-medium">
+              Read our{' '}
+              <Link href="https://www.forke.space/privacy#cookies" className="text-accent hover:underline focus:outline-hidden font-medium">
                 Privacy Policy
               </Link>
               .
@@ -71,22 +81,26 @@ export function CookieConsentBanner() {
           <Button
             variant="ghost"
             size="sm"
-            onClick={declineConsent}
+            onClick={() => {
+              declineConsent()
+              setEditing(false)
+              if (consent === 'accepted') window.location.reload()
+            }}
             className="text-xs text-white/40 hover:text-white border border-transparent hover:border-white/[0.06] rounded-lg transition-all"
           >
-            Decline
+            Decline analytics
           </Button>
           <Button
             variant="primary"
             size="sm"
-            onClick={acceptConsent}
+            onClick={() => { acceptConsent(); setEditing(false) }}
             className="text-xs font-semibold px-4 py-2 flex items-center gap-1.5 rounded-lg active:scale-95 transition-all"
           >
             <ShieldCheck className="w-3.5 h-3.5" />
-            Accept All
+            Allow analytics
           </Button>
         </div>
       </div>
-    </div>
+    </section>
   )
 }
