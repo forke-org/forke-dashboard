@@ -48,9 +48,11 @@ export function CookieConsentProvider({ children }: { children: React.ReactNode 
     sync()
     window.addEventListener('focus', sync)
     window.addEventListener('pageshow', sync)
+    window.addEventListener('forke-analytics-preference', sync)
     return () => {
       window.removeEventListener('focus', sync)
       window.removeEventListener('pageshow', sync)
+      window.removeEventListener('forke-analytics-preference', sync)
     }
   }, [])
 
@@ -71,6 +73,7 @@ export function CookieConsentProvider({ children }: { children: React.ReactNode 
     }
     currentConsent.current = choice
     setConsent(choice)
+    window.dispatchEvent(new Event('forke-analytics-preference'))
   }
 
   const acceptConsent = () => setPreference('accepted')
