@@ -12,19 +12,19 @@
 
 /**
  * Split auth layout shared by sign in, sign up, role choice and the access gate.
- * Same look as the Forke Mail and admin logins: the form on the left, the ASCII
- * mail globe on the right.
+ * The form on the left, and on the right an ASCII globe where founders and
+ * developers get matched.
  */
 import { useEffect, useRef, type ReactNode } from 'react'
 import Link from 'next/link'
 import { ArrowLeft, XCircle } from 'lucide-react'
 import { LAND_MASK } from '@/lib/globe-land'
-import { mountMailGlobe } from '@/lib/mail-globe'
+import { mountMatchGlobe } from '@/lib/match-globe'
 import { cn } from '@/lib/utils/cn'
 
 function Globe() {
   const canvas = useRef<HTMLCanvasElement>(null)
-  useEffect(() => (canvas.current ? mountMailGlobe(canvas.current, LAND_MASK) : undefined), [])
+  useEffect(() => (canvas.current ? mountMatchGlobe(canvas.current, LAND_MASK) : undefined), [])
   return <canvas ref={canvas} aria-hidden className="absolute inset-0 block h-full w-full" />
 }
 
