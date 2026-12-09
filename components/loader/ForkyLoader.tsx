@@ -11,7 +11,7 @@
  */
 
 /**
- * Forky line-drawing loader (shared with forke-admin and Forke Mail).
+ * Forky line-drawing loader (shared with forke-admin).
  * Draws the mascot, traces it back, writes the wordmark, and loops.
  * When `exiting` turns true it traces whatever is on screen backwards, then calls onExited.
  *

@@ -65,7 +65,7 @@ export default function AuthShell({
   )
 }
 
-/* ── small shared pieces (same as Forke Mail's ui.tsx) ── */
+/* ── small shared pieces ── */
 
 export function Eyebrow({ children }: { children: ReactNode }) {
   return (
